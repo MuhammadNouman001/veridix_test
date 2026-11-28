@@ -1,7 +1,13 @@
 from datetime import date, datetime, time, timedelta
-from rest_framework import status
-from rest_framework.decorators import api_view
+from typing import Any, Dict
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Appointment
 from .serializers import AppointmentSerializer, AppointmentUpdateSerializer
@@ -13,11 +19,46 @@ from .constants import (
 
 
 # ────────────────────────────────────────────────────────
-# GET / POST  api/appointments/
+# Auth: Staff JWT Login & Profile
 # ────────────────────────────────────────────────────────
-@api_view(['GET', 'POST'])
-def appointment_list_create(request):
-    if request.method == 'GET':
+class StaffTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if not self.user or not self.user.is_staff:
+            raise PermissionDenied("Only clinic staff accounts can log in.")
+        result: Dict[str, Any] = dict(data)
+        result['user'] = {
+            'id': self.user.id,
+            'username': self.user.username,
+            'is_staff': self.user.is_staff,
+        }
+        return result
+
+
+class StaffLoginView(TokenObtainPairView):
+    serializer_class = StaffTokenObtainPairSerializer
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def staff_me(request):
+    return Response({
+        'id': request.user.id,
+        'username': request.user.username,
+        'is_staff': request.user.is_staff,
+    })
+
+
+# ────────────────────────────────────────────────────────
+# GET (public) / POST (staff only)  api/appointments/
+# ────────────────────────────────────────────────────────
+class AppointmentListCreateView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsAdminUser()]
+        return [AllowAny()]
+
+    def get(self, request):
         qs = Appointment.objects.all()
         doctor = request.query_params.get('doctor')
         appt_date = request.query_params.get('date')
@@ -33,45 +74,60 @@ def appointment_list_create(request):
         serializer = AppointmentSerializer(qs, many=True)
         return Response(serializer.data)
 
-    # POST
-    serializer = AppointmentSerializer(data=request.data)
-    if serializer.is_valid():
-        serializer.save()
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    def post(self, request):
+        serializer = AppointmentSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ────────────────────────────────────────────────────────
-# GET / PATCH  api/appointments/<id>/
+# GET (public) / PATCH (staff only)  api/appointments/<id>/
 # ────────────────────────────────────────────────────────
-@api_view(['GET', 'PATCH'])
-def appointment_detail(request, pk):
-    try:
-        appointment = Appointment.objects.get(pk=pk)
-    except Appointment.DoesNotExist:  # type: ignore[attr-defined]
-        return Response(
-            {"error": "Appointment not found."},
-            status=status.HTTP_404_NOT_FOUND,
-        )
+class AppointmentDetailView(APIView):
+    def get_permissions(self):
+        if self.request.method == 'PATCH':
+            return [IsAdminUser()]
+        return [AllowAny()]
 
-    if request.method == 'GET':
+    def _get_object(self, pk):
+        try:
+            return Appointment.objects.get(pk=pk)
+        except Appointment.DoesNotExist:  # type: ignore[attr-defined]
+            return None
+
+    def get(self, request, pk):
+        appointment = self._get_object(pk)
+        if appointment is None:
+            return Response(
+                {"error": "Appointment not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         serializer = AppointmentSerializer(appointment)
         return Response(serializer.data)
 
-    # PATCH — only status updates allowed
-    serializer = AppointmentUpdateSerializer(
-        appointment, data=request.data, partial=True
-    )
-    if serializer.is_valid():
-        serializer.save()
-        return Response(AppointmentSerializer(appointment).data)
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    def patch(self, request, pk):
+        appointment = self._get_object(pk)
+        if appointment is None:
+            return Response(
+                {"error": "Appointment not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        serializer = AppointmentUpdateSerializer(
+            appointment, data=request.data, partial=True
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response(AppointmentSerializer(appointment).data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ────────────────────────────────────────────────────────
 # GET  api/appointments/available-slots/?doctor=...&date=YYYY-MM-DD&interval=30
 # ────────────────────────────────────────────────────────
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def available_slots(request):
     doctor = request.query_params.get('doctor')
     slot_date_str = request.query_params.get('date')
@@ -177,6 +233,7 @@ def available_slots(request):
 # GET  api/doctors/
 # ────────────────────────────────────────────────────────
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def doctor_list(request):
     """Return the fixed list of doctors (convenience endpoint)."""
     return Response(DOCTORS)

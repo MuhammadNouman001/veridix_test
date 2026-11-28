@@ -14,6 +14,7 @@ import {
   getAppointments,
   updateAppointmentStatus,
 } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 const STATUS_BADGE: Record<
   AppointmentStatus,
@@ -34,6 +35,7 @@ const STATUS_BADGE: Record<
 };
 
 export default function AppointmentsTable() {
+  const auth = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
@@ -328,28 +330,37 @@ export default function AppointmentsTable() {
 
                       <td className="whitespace-nowrap px-4 py-3.5 text-right">
                         {isBooked ? (
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() =>
-                                handleStatusChange(appt.id, "completed")
-                              }
-                              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                          auth ? (
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleStatusChange(appt.id, "completed")
+                                }
+                                className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                              >
+                                {isBusy ? "..." : "Complete"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleStatusChange(appt.id, "cancelled")
+                                }
+                                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                              >
+                                {isBusy ? "..." : "Cancel"}
+                              </button>
+                            </div>
+                          ) : (
+                            <Link
+                              href="/login"
+                              className="text-xs font-medium text-teal-700 underline underline-offset-2 hover:text-teal-800"
                             >
-                              {isBusy ? "..." : "Complete"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() =>
-                                handleStatusChange(appt.id, "cancelled")
-                              }
-                              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
-                            >
-                              {isBusy ? "..." : "Cancel"}
-                            </button>
-                          </div>
+                              Staff login required
+                            </Link>
+                          )
                         ) : (
                           <span className="text-xs text-slate-400">
                             Finalized

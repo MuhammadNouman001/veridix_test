@@ -48,18 +48,23 @@ Frontend runs at `http://localhost:3000`.
     - `PATCH /api/appointments/{id}/`
     - `GET /api/appointments/available-slots/?doctor=...&date=YYYY-MM-DD&interval=30`
     - `GET /api/doctors/`
+  - **JWT Staff Authentication** (`djangorestframework-simplejwt`):
+    - `POST /api/auth/login/` (staff-only login returning `access` & `refresh` tokens)
+    - `POST /api/auth/refresh/` & `GET /api/auth/me/`
+    - Booking (`POST /api/appointments/`) and updating/cancelling (`PATCH /api/appointments/{id}/`) require an authenticated staff JWT; listing & slot checks remain public.
+    - Demo staff credentials in local SQLite: `staff` / `staff1234` (create your own anytime with `python manage.py createsuperuser`).
   - CORS configured for `http://localhost:3000`.
 
 - **Frontend (Next.js App Router + Tailwind CSS)**
-  - Patient-facing **Book Appointment** page (`/`): doctor cards, date picker, duration selector (`15 / 30 / 45 / 60 mins`), live available slot grid, patient details form with digits-only phone validation (`10–13` chars), and booking confirmation banner.
-  - **Appointments** page (`/appointments`): filterable table (by doctor, date, status) with `Complete` and `Cancel` actions for `booked` appointments.
+  - **Staff Login** page (`/login`) and navbar session status (`Staff: <username>` / `Logout`).
+  - **Book Appointment** page (`/`): doctor cards, date picker, duration selector (`15 / 30 / 45 / 60 mins`), live available slot grid, patient details form with digits-only phone validation (`10–13` chars), and booking confirmation banner.
+  - **Appointments** page (`/appointments`): filterable table (by doctor, date, status) with `Complete` and `Cancel` actions for `booked` appointments (enabled when signed in as staff).
   - API base URL read from `NEXT_PUBLIC_API_BASE_URL` in `.env.local`.
 
 ---
 
 ## What Is Left (Bonus Items)
 
-- **JWT Authentication** — staff login so only authenticated staff can book or cancel/update appointments.
 - **Pagination** on the appointments list endpoint and UI.
 - **Search** patients by name or phone number.
 - **Automated Test Suite** (`django.test` / DRF `APITestCase`) covering double-booking, variable-interval overlaps, and past-date rules.

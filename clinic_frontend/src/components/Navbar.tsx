@@ -1,15 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { clearAuthSession, useAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
 
   const navLinks = [
     { href: "/", label: "Book Appointment" },
     { href: "/appointments", label: "Appointments" },
   ];
+
+  function handleLogout() {
+    clearAuthSession();
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -61,6 +69,32 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          {auth ? (
+            <div className="ml-1 flex items-center gap-2 border-l border-slate-200 pl-2 sm:pl-3">
+              <span className="hidden rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 sm:inline-block">
+                Staff: {auth.user.username}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className={`ml-1 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors ${
+                pathname === "/login"
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Staff Login
+            </Link>
+          )}
         </nav>
       </div>
     </header>

@@ -3,6 +3,7 @@ import {
   AppointmentStatus,
   AvailableSlotsResponse,
 } from "./constants";
+import { AuthSession, clearAuthSession, getAccessToken } from "./auth";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
@@ -40,16 +41,22 @@ function extractErrorMessage(data: unknown, fallback: string): string {
   return messages.length > 0 ? messages.join(" | ") : fallback;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function request<T>(
+  path: string,
+  options?: RequestInit & { requireAuth?: boolean }
+): Promise<T> {
   const url = `${API_BASE_URL}${path}`;
+  const token = options?.requireAuth ? getAccessToken() : null;
+
   let response: Response;
   try {
     response = await fetch(url, {
+      ...options,
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options?.headers,
       },
-      ...options,
     });
   } catch {
     throw new ApiError(
@@ -66,6 +73,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && options?.requireAuth) {
+      clearAuthSession();
+      throw new ApiError(
+        "Your staff session expired or is missing. Please log in to continue.",
+        401,
+        data
+      );
+    }
     const msg = extractErrorMessage(
       data,
       `Request failed with status ${response.status}`
@@ -74,6 +89,16 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   return data as T;
+}
+
+export async function loginStaff(
+  username: string,
+  password: string
+): Promise<AuthSession> {
+  return request<AuthSession>("/api/auth/login/", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
 }
 
 export interface AppointmentFilters {
@@ -129,6 +154,7 @@ export async function createAppointment(
   return request<Appointment>("/api/appointments/", {
     method: "POST",
     body: JSON.stringify(payload),
+    requireAuth: true,
   });
 }
 
@@ -139,5 +165,6 @@ export async function updateAppointmentStatus(
   return request<Appointment>(`/api/appointments/${id}/`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+    requireAuth: true,
   });
 }

@@ -16,6 +16,7 @@ import {
   createAppointment,
   getAvailableSlots,
 } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 const emptySubscribe = () => () => {};
 const getServerToday = () => "";
@@ -32,6 +33,7 @@ function getDefaultBookingDate(today: string): string {
 }
 
 export default function BookAppointmentForm() {
+  const auth = useAuth();
   const todayDate = useSyncExternalStore(
     emptySubscribe,
     getTodayLocalDate,
@@ -504,6 +506,20 @@ export default function BookAppointmentForm() {
           </div>
         )}
 
+        {!auth && (
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Staff authentication is required to submit a booking.
+            </span>
+            <Link
+              href="/login"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+            >
+              Staff Login
+            </Link>
+          </div>
+        )}
+
         <div className="flex flex-col items-stretch justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-500">
             Need to check or cancel an existing visit?{" "}
@@ -516,7 +532,7 @@ export default function BookAppointmentForm() {
           </p>
           <button
             type="submit"
-            disabled={submitting || !selectedSlot || Boolean(slotsError)}
+            disabled={!auth || submitting || !selectedSlot || Boolean(slotsError)}
             className="inline-flex items-center justify-center rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
           >
             {submitting ? "Booking Appointment..." : "Confirm & Book Appointment"}
