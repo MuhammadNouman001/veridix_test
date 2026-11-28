@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from typing import Any, Dict
+from django.db.models import Q
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
@@ -70,6 +71,7 @@ class AppointmentListCreateView(APIView):
         doctor = request.query_params.get('doctor')
         appt_date = request.query_params.get('date')
         appt_status = request.query_params.get('status')
+        search = request.query_params.get('search', '').strip()
 
         if doctor:
             qs = qs.filter(doctor=doctor)
@@ -77,6 +79,10 @@ class AppointmentListCreateView(APIView):
             qs = qs.filter(date=appt_date)
         if appt_status:
             qs = qs.filter(status=appt_status)
+        if search:
+            qs = qs.filter(
+                Q(patient_name__icontains=search) | Q(patient_phone__icontains=search)
+            )
 
         paginator = AppointmentPagination()
         page = paginator.paginate_queryset(qs, request)

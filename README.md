@@ -42,7 +42,7 @@ Frontend runs at `http://localhost:3000`.
     - Status lifecycle: `booked` → `completed` or `cancelled` (cancelled frees the slot; completed/cancelled cannot be changed).
     - Phone validation (10–13 digits).
   - Endpoints:
-    - `GET /api/appointments/` (paginated via `page` & `page_size`; filterable by `doctor`, `date`, `status`)
+    - `GET /api/appointments/` (paginated via `page` & `page_size`; filterable by `doctor`, `date`, `status`, and `search` by patient name/phone)
     - `POST /api/appointments/`
     - `GET /api/appointments/{id}/`
     - `PATCH /api/appointments/{id}/`
@@ -58,14 +58,13 @@ Frontend runs at `http://localhost:3000`.
 - **Frontend (Next.js App Router + Tailwind CSS)**
   - **Staff Login** page (`/login`) and navbar session status (`Staff: <username>` / `Logout`).
   - **Book Appointment** page (`/`): doctor cards, date picker, duration selector (`15 / 30 / 45 / 60 mins`), live available slot grid, patient details form with digits-only phone validation (`10–13` chars), and booking confirmation banner.
-  - **Appointments** page (`/appointments`): paginated, filterable table (by doctor, date, status) with `Complete` and `Cancel` actions for `booked` appointments (enabled when signed in as staff).
+  - **Appointments** page (`/appointments`): paginated, searchable (by patient name or phone) and filterable table (by doctor, date, status) with `Complete` and `Cancel` actions for `booked` appointments (enabled when signed in as staff).
   - API base URL read from `NEXT_PUBLIC_API_BASE_URL` in `.env.local`.
 
 ---
 
 ## What Is Left (Bonus Items)
 
-- **Search** patients by name or phone number.
 - **Automated Test Suite** (`django.test` / DRF `APITestCase`) covering double-booking, variable-interval overlaps, and past-date rules.
 - **"Doctor's Day" View** — timeline/grid showing all booked and free slots for one doctor on a selected date.
 - **Docker Compose** — single `docker compose up` to run backend and frontend together.

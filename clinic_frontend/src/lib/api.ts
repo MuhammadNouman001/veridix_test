@@ -106,6 +106,7 @@ export interface AppointmentFilters {
   doctor?: string;
   date?: string;
   status?: string;
+  search?: string;
   page?: number;
   page_size?: number;
 }
@@ -117,6 +118,7 @@ export async function getAppointments(
   if (filters.doctor) params.set("doctor", filters.doctor);
   if (filters.date) params.set("date", filters.date);
   if (filters.status) params.set("status", filters.status);
+  if (filters.search) params.set("search", filters.search);
   if (filters.page) params.set("page", String(filters.page));
   if (filters.page_size) params.set("page_size", String(filters.page_size));
 

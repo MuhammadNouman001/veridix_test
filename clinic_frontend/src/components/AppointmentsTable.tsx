@@ -48,11 +48,20 @@ export default function AppointmentsTable() {
   const [actionMessage, setActionMessage] = useState<string>("");
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-  // Filters
+  // Filters & search
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [doctorFilter, setDoctorFilter] = useState<string>("");
   const [dateFilter, setDateFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [refreshTick, setRefreshTick] = useState<number>(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +72,7 @@ export default function AppointmentsTable() {
           doctor: doctorFilter || undefined,
           date: dateFilter || undefined,
           status: statusFilter || undefined,
+          search: debouncedSearch || undefined,
           page,
           page_size: PAGE_SIZE,
         });
@@ -92,7 +102,7 @@ export default function AppointmentsTable() {
     return () => {
       cancelled = true;
     };
-  }, [doctorFilter, dateFilter, statusFilter, page, refreshTick]);
+  }, [doctorFilter, dateFilter, statusFilter, debouncedSearch, page, refreshTick]);
 
   function handleRefresh() {
     setLoading(true);
@@ -131,21 +141,46 @@ export default function AppointmentsTable() {
   function clearFilters() {
     setLoading(true);
     setPage(1);
+    setSearchQuery("");
+    setDebouncedSearch("");
     setDoctorFilter("");
     setDateFilter("");
     setStatusFilter("");
   }
 
-  const hasFilters = Boolean(doctorFilter || dateFilter || statusFilter);
+  const hasFilters = Boolean(
+    searchQuery || doctorFilter || dateFilter || statusFilter
+  );
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const startItem = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const endItem = Math.min(totalCount, page * PAGE_SIZE);
 
   return (
     <div className="space-y-5">
-      {/* Filters Card */}
+      {/* Filters & Search Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:items-end">
+          <div>
+            <label
+              htmlFor="search-patient"
+              className="mb-1 block text-xs font-medium text-slate-600"
+            >
+              Search Patient
+            </label>
+            <input
+              id="search-patient"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setLoading(true);
+                setPage(1);
+                setSearchQuery(e.target.value);
+              }}
+              placeholder="Name or phone..."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+            />
+          </div>
+
           <div>
             <label
               htmlFor="filter-doctor"
