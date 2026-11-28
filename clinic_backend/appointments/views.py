@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 
 from .models import Appointment
 from .serializers import AppointmentSerializer, AppointmentUpdateSerializer
@@ -41,6 +42,7 @@ class StaffLoginView(TokenObtainPairView):
     serializer_class = StaffTokenObtainPairSerializer
 
 
+@extend_schema(summary="Get current authenticated staff profile", responses={200: OpenApiTypes.OBJECT})
 @api_view(['GET'])
 @permission_classes([IsAdminUser])
 def staff_me(request):
@@ -66,6 +68,18 @@ class AppointmentListCreateView(APIView):
             return [IsAdminUser()]
         return [AllowAny()]
 
+    @extend_schema(
+        summary="List appointments (paginated, filterable, searchable)",
+        parameters=[
+            OpenApiParameter('doctor', OpenApiTypes.STR, description="Filter by doctor ID (dr-ahmed, dr-fatima, dr-ali)"),
+            OpenApiParameter('date', OpenApiTypes.DATE, description="Filter by date (YYYY-MM-DD)"),
+            OpenApiParameter('status', OpenApiTypes.STR, description="Filter by status (booked, completed, cancelled)"),
+            OpenApiParameter('search', OpenApiTypes.STR, description="Search by patient name or phone"),
+            OpenApiParameter('page', OpenApiTypes.INT, description="Page number"),
+            OpenApiParameter('page_size', OpenApiTypes.INT, description="Results per page (max 50)"),
+        ],
+        responses={200: AppointmentSerializer(many=True)},
+    )
     def get(self, request):
         qs = Appointment.objects.all()
         doctor = request.query_params.get('doctor')
@@ -89,6 +103,11 @@ class AppointmentListCreateView(APIView):
         serializer = AppointmentSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
 
+    @extend_schema(
+        summary="Book a new appointment (Staff JWT required)",
+        request=AppointmentSerializer,
+        responses={201: AppointmentSerializer},
+    )
     def post(self, request):
         serializer = AppointmentSerializer(data=request.data)
         if serializer.is_valid():
@@ -112,6 +131,10 @@ class AppointmentDetailView(APIView):
         except Appointment.DoesNotExist:  # type: ignore[attr-defined]
             return None
 
+    @extend_schema(
+        summary="Get appointment details",
+        responses={200: AppointmentSerializer},
+    )
     def get(self, request, pk):
         appointment = self._get_object(pk)
         if appointment is None:
@@ -122,6 +145,11 @@ class AppointmentDetailView(APIView):
         serializer = AppointmentSerializer(appointment)
         return Response(serializer.data)
 
+    @extend_schema(
+        summary="Update appointment status to completed or cancelled (Staff JWT required)",
+        request=AppointmentUpdateSerializer,
+        responses={200: AppointmentSerializer},
+    )
     def patch(self, request, pk):
         appointment = self._get_object(pk)
         if appointment is None:
@@ -141,6 +169,15 @@ class AppointmentDetailView(APIView):
 # ────────────────────────────────────────────────────────
 # GET  api/appointments/available-slots/?doctor=...&date=YYYY-MM-DD&interval=30
 # ────────────────────────────────────────────────────────
+@extend_schema(
+    summary="List available time slots for a doctor and date",
+    parameters=[
+        OpenApiParameter('doctor', OpenApiTypes.STR, required=True, description="Doctor ID (dr-ahmed, dr-fatima, dr-ali)"),
+        OpenApiParameter('date', OpenApiTypes.DATE, required=True, description="Date (YYYY-MM-DD)"),
+        OpenApiParameter('interval', OpenApiTypes.INT, required=False, description="Slot duration in minutes (15, 30, 45, 60). Default: 30"),
+    ],
+    responses={200: OpenApiTypes.OBJECT},
+)
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def available_slots(request):
@@ -247,6 +284,7 @@ def available_slots(request):
 # ────────────────────────────────────────────────────────
 # GET  api/doctors/
 # ────────────────────────────────────────────────────────
+@extend_schema(summary="List fixed clinic doctors", responses={200: OpenApiTypes.OBJECT})
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def doctor_list(request):

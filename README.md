@@ -53,6 +53,10 @@ Frontend runs at `http://localhost:3000`.
     - `POST /api/auth/refresh/` & `GET /api/auth/me/`
     - Booking (`POST /api/appointments/`) and updating/cancelling (`PATCH /api/appointments/{id}/`) require an authenticated staff JWT; listing & slot checks remain public.
     - Demo staff credentials in local SQLite: `staff` / `staff1234` (create your own anytime with `python manage.py createsuperuser`).
+  - **API Documentation (OpenAPI 3.0 + Swagger UI)** (`drf-spectacular`):
+    - Swagger UI: `http://localhost:8000/api/docs/`
+    - ReDoc: `http://localhost:8000/api/redoc/`
+    - OpenAPI Schema: `http://localhost:8000/api/schema/`
   - CORS configured for `http://localhost:3000`.
 
 - **Frontend (Next.js App Router + Tailwind CSS)**
@@ -68,7 +72,6 @@ Frontend runs at `http://localhost:3000`.
 - **Automated Test Suite** (`django.test` / DRF `APITestCase`) covering double-booking, variable-interval overlaps, and past-date rules.
 - **"Doctor's Day" View** — timeline/grid showing all booked and free slots for one doctor on a selected date.
 - **Docker Compose** — single `docker compose up` to run backend and frontend together.
-- **Swagger / OpenAPI** docs (`drf-spectacular`).
 
 ---
 
