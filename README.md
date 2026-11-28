@@ -77,7 +77,8 @@ Frontend runs at `http://localhost:3000`.
 
 ## What Can Be Done With More Time
 
-- Switch database to **PostgreSQL** for production concurrency and add database-level exclusion/locking for concurrent slot bookings.
+
 - Patient **SMS / Email reminders** and booking confirmation receipts.
-- Configurable **doctor schedules, breaks, and holidays** instead of static clinic hours.
-- **End-to-end tests** (Playwright) and GitHub Actions CI for lint, build, and API tests.
+- **Docker Compose** — single `docker compose up` to run backend and frontend together.
+- **End-to-end tests** Automated Tests and GitHub Actions For CI/CD
+- **Databse updates** Update database from sqlite to postgres for row level locking to avoid race conditions.
