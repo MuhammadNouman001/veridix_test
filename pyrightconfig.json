@@ -1,0 +1,12 @@
+{
+  "venvPath": "clinic_backend",
+  "venv": "venv",
+  "executionEnvironments": [
+    {
+      "root": "clinic_backend"
+    }
+  ],
+  "reportGeneralTypeIssues": false,
+  "reportAttributeAccessIssue": false,
+  "reportIncompatibleVariableOverride": false
+}
