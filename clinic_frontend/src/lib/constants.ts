@@ -55,6 +55,13 @@ export interface AvailableSlotsResponse {
   available_slots: string[];
 }
 
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 export function getDoctorById(id: string): Doctor | undefined {
   return DOCTORS.find((doc) => doc.id === id);
 }

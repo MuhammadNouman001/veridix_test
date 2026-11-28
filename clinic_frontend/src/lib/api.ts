@@ -2,6 +2,7 @@ import {
   Appointment,
   AppointmentStatus,
   AvailableSlotsResponse,
+  PaginatedResponse,
 } from "./constants";
 import { AuthSession, clearAuthSession, getAccessToken } from "./auth";
 
@@ -105,18 +106,22 @@ export interface AppointmentFilters {
   doctor?: string;
   date?: string;
   status?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export async function getAppointments(
   filters: AppointmentFilters = {}
-): Promise<Appointment[]> {
+): Promise<PaginatedResponse<Appointment>> {
   const params = new URLSearchParams();
   if (filters.doctor) params.set("doctor", filters.doctor);
   if (filters.date) params.set("date", filters.date);
   if (filters.status) params.set("status", filters.status);
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.page_size) params.set("page_size", String(filters.page_size));
 
   const query = params.toString();
-  return request<Appointment[]>(
+  return request<PaginatedResponse<Appointment>>(
     `/api/appointments/${query ? `?${query}` : ""}`,
     { cache: "no-store" }
   );

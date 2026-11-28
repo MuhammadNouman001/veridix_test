@@ -34,9 +34,15 @@ const STATUS_BADGE: Record<
   },
 };
 
+const PAGE_SIZE = 10;
+
 export default function AppointmentsTable() {
   const auth = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [hasNext, setHasNext] = useState<boolean>(false);
+  const [hasPrev, setHasPrev] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
   const [actionMessage, setActionMessage] = useState<string>("");
@@ -57,9 +63,14 @@ export default function AppointmentsTable() {
           doctor: doctorFilter || undefined,
           date: dateFilter || undefined,
           status: statusFilter || undefined,
+          page,
+          page_size: PAGE_SIZE,
         });
         if (!cancelled) {
-          setAppointments(data);
+          setAppointments(data.results);
+          setTotalCount(data.count);
+          setHasNext(Boolean(data.next));
+          setHasPrev(Boolean(data.previous));
           setError("");
         }
       } catch (err) {
@@ -81,7 +92,7 @@ export default function AppointmentsTable() {
     return () => {
       cancelled = true;
     };
-  }, [doctorFilter, dateFilter, statusFilter, refreshTick]);
+  }, [doctorFilter, dateFilter, statusFilter, page, refreshTick]);
 
   function handleRefresh() {
     setLoading(true);
@@ -119,12 +130,16 @@ export default function AppointmentsTable() {
 
   function clearFilters() {
     setLoading(true);
+    setPage(1);
     setDoctorFilter("");
     setDateFilter("");
     setStatusFilter("");
   }
 
   const hasFilters = Boolean(doctorFilter || dateFilter || statusFilter);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const startItem = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endItem = Math.min(totalCount, page * PAGE_SIZE);
 
   return (
     <div className="space-y-5">
@@ -143,6 +158,7 @@ export default function AppointmentsTable() {
               value={doctorFilter}
               onChange={(e) => {
                 setLoading(true);
+                setPage(1);
                 setDoctorFilter(e.target.value);
               }}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -169,6 +185,7 @@ export default function AppointmentsTable() {
               value={dateFilter}
               onChange={(e) => {
                 setLoading(true);
+                setPage(1);
                 setDateFilter(e.target.value);
               }}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -187,6 +204,7 @@ export default function AppointmentsTable() {
               value={statusFilter}
               onChange={(e) => {
                 setLoading(true);
+                setPage(1);
                 setStatusFilter(e.target.value);
               }}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -372,6 +390,45 @@ export default function AppointmentsTable() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {!loading && totalCount > 0 && (
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600 sm:flex-row">
+            <span>
+              Showing <span className="font-semibold text-slate-900">{startItem}</span>–
+              <span className="font-semibold text-slate-900">{endItem}</span> of{" "}
+              <span className="font-semibold text-slate-900">{totalCount}</span>{" "}
+              appointments
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!hasPrev || loading}
+                onClick={() => {
+                  setLoading(true);
+                  setPage((p) => Math.max(1, p - 1));
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span className="px-2 font-medium text-slate-700">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={!hasNext || loading}
+                onClick={() => {
+                  setLoading(true);
+                  setPage((p) => p + 1);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>

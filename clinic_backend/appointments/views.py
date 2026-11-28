@@ -3,6 +3,7 @@ from typing import Any, Dict
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -50,8 +51,14 @@ def staff_me(request):
 
 
 # ────────────────────────────────────────────────────────
-# GET (public) / POST (staff only)  api/appointments/
+# GET (public, paginated) / POST (staff only)  api/appointments/
 # ────────────────────────────────────────────────────────
+class AppointmentPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 50
+
+
 class AppointmentListCreateView(APIView):
     def get_permissions(self):
         if self.request.method == 'POST':
@@ -71,8 +78,10 @@ class AppointmentListCreateView(APIView):
         if appt_status:
             qs = qs.filter(status=appt_status)
 
-        serializer = AppointmentSerializer(qs, many=True)
-        return Response(serializer.data)
+        paginator = AppointmentPagination()
+        page = paginator.paginate_queryset(qs, request)
+        serializer = AppointmentSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
         serializer = AppointmentSerializer(data=request.data)
