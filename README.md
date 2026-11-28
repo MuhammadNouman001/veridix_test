@@ -1,0 +1,77 @@
+# Clinic Appointment Booker
+
+A full-stack clinic appointment booking application built with **Django REST Framework** (SQLite) and **Next.js** (TypeScript + Tailwind CSS).
+
+---
+
+## How to Start Both Apps
+
+### 1. Backend (`clinic_backend`)
+```bash
+cd clinic_backend
+source venv/bin/activate
+python manage.py migrate
+python manage.py runserver
+```
+Backend runs at `http://localhost:8000`.
+
+### 2. Frontend (`clinic_frontend`)
+Create `.env.local` (if not already present — see `.env.example`):
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+Then install dependencies (if needed) and start the dev server:
+```bash
+cd clinic_frontend
+npm install
+npm run dev
+```
+Frontend runs at `http://localhost:3000`.
+
+---
+
+## What Is Finished
+
+- **Backend (Django + DRF + SQLite)**
+  - `Appointment` model (`id`, `doctor`, `patient_name`, `patient_phone`, `date`, `start_time`, `duration_minutes`, `reason`, `status`, `created_at`).
+  - Fixed list of 3 doctors (`Dr. Ahmed Khan`, `Dr. Fatima Noor`, `Dr. Ali Raza`) shared across backend and frontend.
+  - Clinic rules enforced on the API:
+    - Open **Monday – Saturday**, **9:00 AM – 5:00 PM** (Sundays blocked).
+    - Variable appointment intervals (**15, 30, 45, 60 mins**) with full time-range overlap detection so a doctor cannot have overlapping active appointments.
+    - Past dates/times cannot be booked.
+    - Status lifecycle: `booked` → `completed` or `cancelled` (cancelled frees the slot; completed/cancelled cannot be changed).
+    - Phone validation (10–13 digits).
+  - Endpoints:
+    - `GET /api/appointments/` (filterable by `doctor`, `date`, `status`)
+    - `POST /api/appointments/`
+    - `GET /api/appointments/{id}/`
+    - `PATCH /api/appointments/{id}/`
+    - `GET /api/appointments/available-slots/?doctor=...&date=YYYY-MM-DD&interval=30`
+    - `GET /api/doctors/`
+  - CORS configured for `http://localhost:3000`.
+
+- **Frontend (Next.js App Router + Tailwind CSS)**
+  - Patient-facing **Book Appointment** page (`/`): doctor cards, date picker, duration selector (`15 / 30 / 45 / 60 mins`), live available slot grid, patient details form with digits-only phone validation (`10–13` chars), and booking confirmation banner.
+  - **Appointments** page (`/appointments`): filterable table (by doctor, date, status) with `Complete` and `Cancel` actions for `booked` appointments.
+  - API base URL read from `NEXT_PUBLIC_API_BASE_URL` in `.env.local`.
+
+---
+
+## What Is Left (Bonus Items)
+
+- **JWT Authentication** — staff login so only authenticated staff can book or cancel/update appointments.
+- **Pagination** on the appointments list endpoint and UI.
+- **Search** patients by name or phone number.
+- **Automated Test Suite** (`django.test` / DRF `APITestCase`) covering double-booking, variable-interval overlaps, and past-date rules.
+- **"Doctor's Day" View** — timeline/grid showing all booked and free slots for one doctor on a selected date.
+- **Docker Compose** — single `docker compose up` to run backend and frontend together.
+- **Swagger / OpenAPI** docs (`drf-spectacular`).
+
+---
+
+## What Can Be Done With More Time
+
+- Switch database to **PostgreSQL** for production concurrency and add database-level exclusion/locking for concurrent slot bookings.
+- Patient **SMS / Email reminders** and booking confirmation receipts.
+- Configurable **doctor schedules, breaks, and holidays** instead of static clinic hours.
+- **End-to-end tests** (Playwright) and GitHub Actions CI for lint, build, and API tests.

@@ -1,14 +1,24 @@
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from rest_framework import serializers
 from .models import Appointment
 from .constants import (
-    DOCTOR_IDS, CLINIC_OPEN_HOUR, CLINIC_CLOSE_HOUR,
-    WORKING_DAYS, SLOT_DURATION_MINUTES,
+    DOCTOR_IDS,
+    CLINIC_OPEN_HOUR,
+    CLINIC_CLOSE_HOUR,
+    WORKING_DAYS,
+    SLOT_DURATION_MINUTES,
+    ALLOWED_SLOT_DURATIONS,
+    BASE_SLOT_GRANULARITY_MINUTES,
 )
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    duration_minutes = serializers.IntegerField(
+        default=SLOT_DURATION_MINUTES,
+        required=False,
+    )
+
     class Meta:
         model = Appointment
         fields = '__all__'
@@ -45,9 +55,17 @@ class AppointmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Appointments are available between {CLINIC_OPEN_HOUR}:00 and {CLINIC_CLOSE_HOUR}:00."
             )
-        if value.minute % SLOT_DURATION_MINUTES != 0:
+        if value.minute % BASE_SLOT_GRANULARITY_MINUTES != 0 or value.second != 0:
             raise serializers.ValidationError(
-                f"Start time must align to {SLOT_DURATION_MINUTES}-minute slots (e.g. 09:00, 09:30)."
+                f"Start time must align to {BASE_SLOT_GRANULARITY_MINUTES}-minute intervals (e.g. 09:00, 09:15, 09:30)."
+            )
+        return value
+
+    def validate_duration_minutes(self, value):
+        if value not in ALLOWED_SLOT_DURATIONS:
+            allowed_str = ', '.join(str(d) for d in ALLOWED_SLOT_DURATIONS)
+            raise serializers.ValidationError(
+                f"Duration must be one of: {allowed_str} minutes."
             )
         return value
 
@@ -57,30 +75,45 @@ class AppointmentSerializer(serializers.ModelSerializer):
         doctor = attrs.get('doctor')
         appt_date = attrs.get('date')
         start_time = attrs.get('start_time')
+        duration = attrs.get('duration_minutes', SLOT_DURATION_MINUTES)
 
         if doctor and appt_date and start_time:
-            # Past datetime check
             now = datetime.now()
-            appt_dt = datetime.combine(appt_date, start_time)
-            if appt_dt <= now:
+            appt_start = datetime.combine(appt_date, start_time)
+            appt_end = appt_start + timedelta(minutes=duration)
+            clinic_close = datetime.combine(appt_date, time(CLINIC_CLOSE_HOUR, 0))
+
+            if appt_start <= now:
                 raise serializers.ValidationError(
                     {"start_time": "Cannot book an appointment in the past."}
                 )
 
-            # Slot conflict check — exclude cancelled appointments (freed slots)
-            conflict = Appointment.objects.filter(
+            if appt_end > clinic_close:
+                raise serializers.ValidationError(
+                    {
+                        "start_time": (
+                            f"A {duration}-minute appointment starting at "
+                            f"{start_time.strftime('%H:%M')} extends past clinic closing ({CLINIC_CLOSE_HOUR}:00)."
+                        )
+                    }
+                )
+
+            # Interval overlap check against active (BOOKED) appointments
+            existing = Appointment.objects.filter(
                 doctor=doctor,
                 date=appt_date,
-                start_time=start_time,
                 status=Appointment.Status.BOOKED,
             )
-            # When updating, exclude self
             if self.instance:
-                conflict = conflict.exclude(pk=self.instance.pk)
-            if conflict.exists():
-                raise serializers.ValidationError(
-                    {"start_time": "This slot is already booked for the selected doctor."}
-                )
+                existing = existing.exclude(pk=self.instance.pk)
+
+            for appt in existing:
+                ex_start = datetime.combine(appt_date, appt.start_time)
+                ex_end = ex_start + timedelta(minutes=appt.duration_minutes)
+                if appt_start < ex_end and ex_start < appt_end:
+                    raise serializers.ValidationError(
+                        {"start_time": "This time slot overlaps with an existing appointment for the selected doctor."}
+                    )
 
         return attrs
 

@@ -11,7 +11,7 @@ export default function HomePage() {
           Book Your Clinic Appointment
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-          Select a specialist, choose a convenient 30-minute time slot between{" "}
+          Select a specialist, choose a convenient time slot between{" "}
           <span className="font-medium text-slate-800">9:00 AM and 5:00 PM</span>{" "}
           (Monday – Saturday), and enter your details to confirm immediately.
         </p>

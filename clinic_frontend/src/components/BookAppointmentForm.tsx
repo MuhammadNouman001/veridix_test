@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, FormEvent } from "react";
 import Link from "next/link";
 import {
   DOCTORS,
+  SLOT_INTERVALS,
   Appointment,
   formatTimeSlot,
   getDoctorById,
@@ -40,6 +41,7 @@ export default function BookAppointmentForm() {
   const [doctor, setDoctor] = useState<string>(DOCTORS[0].id);
   const [customDate, setCustomDate] = useState<string>("");
   const date = customDate || getDefaultBookingDate(todayDate);
+  const [interval, setInterval] = useState<number>(30);
 
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string>("");
@@ -78,7 +80,7 @@ export default function BookAppointmentForm() {
     async function loadSlots() {
       setSlotsLoading(true);
       try {
-        const res = await getAvailableSlots(doctor, date);
+        const res = await getAvailableSlots(doctor, date, interval);
         if (!cancelled) {
           setAvailableSlots(res.available_slots);
           setSlotsFetchError("");
@@ -101,7 +103,7 @@ export default function BookAppointmentForm() {
     return () => {
       cancelled = true;
     };
-  }, [doctor, date, dateRuleError]);
+  }, [doctor, date, interval, dateRuleError]);
 
   function handlePhoneChange(value: string) {
     // Allow digits only so patients get clear immediate feedback
@@ -152,6 +154,7 @@ export default function BookAppointmentForm() {
         patient_phone: patientPhone,
         date,
         start_time: selectedSlot,
+        duration_minutes: interval,
         reason: reason.trim(),
       });
       setBookedAppointment(created);
@@ -160,7 +163,7 @@ export default function BookAppointmentForm() {
       setPatientPhone("");
       setReason("");
       setSelectedSlot("");
-      const refreshed = await getAvailableSlots(doctor, date);
+      const refreshed = await getAvailableSlots(doctor, date, interval);
       setAvailableSlots(refreshed.available_slots);
     } catch (err) {
       setFormError(
@@ -307,29 +310,56 @@ export default function BookAppointmentForm() {
           </div>
 
           <div className="grid gap-6 md:grid-cols-[240px_1fr]">
-            <div>
-              <label
-                htmlFor="appointment-date"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
-                Preferred Date
-              </label>
-              <input
-                id="appointment-date"
-                type="date"
-                min={todayDate || undefined}
-                value={date}
-                onChange={(e) => {
-                  setCustomDate(e.target.value);
-                  setSelectedSlot("");
-                  setSlotsFetchError("");
-                }}
-                required
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-              />
-              <p className="mt-1.5 text-xs text-slate-500">
-                Open Mon – Sat · 30-min slots
-              </p>
+            <div className="space-y-4">
+              <div>
+                <label
+                  htmlFor="appointment-date"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Preferred Date
+                </label>
+                <input
+                  id="appointment-date"
+                  type="date"
+                  min={todayDate || undefined}
+                  value={date}
+                  onChange={(e) => {
+                    setCustomDate(e.target.value);
+                    setSelectedSlot("");
+                    setSlotsFetchError("");
+                  }}
+                  required
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                />
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Open Mon – Sat · 9:00 AM – 5:00 PM
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="slot-interval"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Appointment Duration
+                </label>
+                <select
+                  id="slot-interval"
+                  value={interval}
+                  onChange={(e) => {
+                    setInterval(Number(e.target.value));
+                    setSelectedSlot("");
+                    setSlotsFetchError("");
+                  }}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                >
+                  {SLOT_INTERVALS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>

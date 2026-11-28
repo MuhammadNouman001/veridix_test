@@ -1,5 +1,5 @@
 from django.db import models
-from .constants import DOCTOR_IDS
+from .constants import DOCTOR_IDS, SLOT_DURATION_MINUTES
 
 
 class Appointment(models.Model):
@@ -15,6 +15,7 @@ class Appointment(models.Model):
     patient_phone = models.CharField(max_length=15)
     date = models.DateField()
     start_time = models.TimeField()
+    duration_minutes = models.PositiveIntegerField(default=SLOT_DURATION_MINUTES)
     reason = models.TextField(blank=True, default='')
     status = models.CharField(
         max_length=10,

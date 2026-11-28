@@ -99,9 +99,14 @@ export async function getAppointments(
 
 export async function getAvailableSlots(
   doctor: string,
-  date: string
+  date: string,
+  interval: number = 30
 ): Promise<AvailableSlotsResponse> {
-  const params = new URLSearchParams({ doctor, date });
+  const params = new URLSearchParams({
+    doctor,
+    date,
+    interval: String(interval),
+  });
   return request<AvailableSlotsResponse>(
     `/api/appointments/available-slots/?${params.toString()}`,
     { cache: "no-store" }
@@ -114,6 +119,7 @@ export interface CreateAppointmentPayload {
   patient_phone: string;
   date: string;
   start_time: string;
+  duration_minutes?: number;
   reason?: string;
 }
 

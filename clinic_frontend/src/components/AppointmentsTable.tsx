@@ -305,7 +305,8 @@ export default function AppointmentsTable() {
                           {appt.date}
                         </div>
                         <div className="text-xs text-teal-700 font-medium">
-                          {formatTimeSlot(appt.start_time)}
+                          {formatTimeSlot(appt.start_time)} ·{" "}
+                          {appt.duration_minutes ?? 30} min
                         </div>
                       </td>
 

@@ -26,6 +26,13 @@ export const DOCTORS: Doctor[] = [
   },
 ];
 
+export const SLOT_INTERVALS = [
+  { value: 15, label: "15 mins" },
+  { value: 30, label: "30 mins" },
+  { value: 45, label: "45 mins" },
+  { value: 60, label: "60 mins" },
+] as const;
+
 export type AppointmentStatus = "booked" | "completed" | "cancelled";
 
 export interface Appointment {
@@ -35,6 +42,7 @@ export interface Appointment {
   patient_phone: string;
   date: string;
   start_time: string;
+  duration_minutes: number;
   reason: string;
   status: AppointmentStatus;
   created_at: string;
